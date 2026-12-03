@@ -3,6 +3,7 @@ from dash import Input, Output, ctx
 from current_role import current_role
 from database import get_names_for_person_update, update_form_fill_in_value
 from people.database import delete_person, insert_person, update_person
+from people.migration_names_202612 import migrate_names
 from update_mapping import update_mapping
 
 
@@ -104,6 +105,7 @@ def register_people_update_callbacks(app, server):
         Output('u-people-message', 'children'),
         Input('u-people-update', 'n_clicks'),
         Input('u-people-delete', 'n_clicks'),
+        Input('u-people-migrate', 'm_clicks'),
         Input('u-people-select', 'value'),
         Input('u-people-first-name', 'value'),
         Input('u-people-surname', 'value'),
@@ -121,7 +123,7 @@ def register_people_update_callbacks(app, server):
         Input('u-people-committee-email', 'value'),
         prevent_initial_call=True
     )
-    def change_person_details(u_clicks, d_clicks, person_id, first_name, surname, address,
+    def change_person_details(u_clicks, d_clicks, m_clicks, person_id, first_name, surname, address,
             postcode, address_private, home_phone, home_phone_private, mobile, mobile_private,
             email, email_private, gender, gdpr, committee_email):
         if ctx.triggered_id == "u-people-update":
@@ -131,5 +133,9 @@ def register_people_update_callbacks(app, server):
 
         if ctx.triggered_id == "u-people-delete":
             return delete_person(person_id)
+
+        if ctx.triggered_id == "u-people-migrate":
+            migrate_names()
+            return "Migration initiated"
 
         return None

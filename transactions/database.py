@@ -11,7 +11,7 @@ from database import convert_date, extract_name, get_database, get_new_ref, hand
 def get_recipients():
     db = get_database(session["db_session_id"])
     transactions = pd.DataFrame(db.transactions.find({'Recipient': {'$ne' : None}}))
-    people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find()).set_index('_id')
     transactions = transactions.join(people, 'Recipient')
     transactions['label'] = transactions.apply(
         lambda row: (
@@ -93,7 +93,7 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         if col not in transactions.columns:
             transactions[col] = None
 
-    people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find()).set_index('_id')
     productions = pd.DataFrame(db.productions.find()).set_index('_id')
     festivals = pd.DataFrame(db.festivals.find()).set_index('_id')
     transactions = transactions.join(people, 'Recipient')

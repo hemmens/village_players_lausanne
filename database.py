@@ -154,7 +154,7 @@ def get_names(add_empty=False):
             'label': f"{x['surname']}, {x['first_name']}",
             'value': str(x['_id']) + '|' + x['first_name'] + ' ' + x['surname'],
         }
-        for x in db.people.find({})
+        for x in db.names.find({})
     )
     names = pd.DataFrame(names).sort_values('label')
     names = names.to_dict('records')
@@ -226,7 +226,7 @@ def get_names_for_person_update():
 
     db = get_database(session["db_session_id"])
 
-    people = pd.DataFrame(db.people.find({}))
+    people = pd.DataFrame(db.names.find({}))
     if people.empty:
         return []
 
@@ -248,7 +248,7 @@ def get_members(add_empty=False):
     db = get_database(session["db_session_id"])
 
     members = pd.DataFrame(db.members.find({}))
-    people = pd.DataFrame(db.people.find({})).set_index('_id')
+    people = pd.DataFrame(db.names.find({})).set_index('_id')
     members = members.join(people, 'person')
     members.sort_values(
         ['season', 'surname', 'first_name'], ascending=[False, True, True], inplace=True

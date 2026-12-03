@@ -13,7 +13,7 @@ def get_castcrew(production_id):
 
     db = get_database(session["db_session_id"])
     castcrew = pd.DataFrame(db.castcrew.find({'production': ObjectId(production_id)}))
-    people = pd.DataFrame(db.people.find({})).set_index('_id')
+    people = pd.DataFrame(db.names.find({})).set_index('_id')
     castcrew = castcrew.join(people, 'person')
     castcrew['role'] = castcrew.role.astype('category')
     castcrew['role'] = castcrew.role.cat.set_categories(ROLE_TYPES)

@@ -15,7 +15,7 @@ def get_committee_positions(season):
     positions = list(
         {
             'label': (
-                f"{entry['position'].title()} / {db.people.find_one({'_id': entry['holder']})['surname']}"
+                f"{entry['position'].title()} / {db.names.find_one({'_id': entry['holder']})['surname']}"
             ),
             'value': str(entry['_id']),
         }
@@ -38,7 +38,7 @@ def get_committee_list(role, seasons):
         return pd.DataFrame().to_dict('records')
 
     committee.set_index('_id', inplace=True)
-    people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find()).set_index('_id')
     committee = committee.join(people, 'holder')
     committee['full_name'] = committee.apply(lambda row: f"{row.first_name} {row.surname}", axis=1)
 
