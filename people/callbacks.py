@@ -101,7 +101,7 @@ def register_people_update_callbacks(app, server):
                     if field not in {'first-name', 'surname'}:
                         return None
                     return no_update
-                return update_form_fill_in_value('people', field, selected_id)
+                return update_form_fill_in_value('names', field, selected_id)
 
     @app.callback(
         Output('u-people-message', 'children'),

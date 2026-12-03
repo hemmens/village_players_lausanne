@@ -12,16 +12,24 @@ def insert_person(first_name, surname, address, postcode, address_private, home_
     if not first_name or not surname:
         return "First name and surname are required"
 
-    person_payload = {
+    name_payload = {
         'first_name': first_name,
         'surname': surname
     }
     
     db = get_database(session["db_session_id"])
 
-    if db.people.find_one(person_payload):
+    if db.names.find_one(name_payload):
         return "Person already exists"
 
+    if committee_email:
+        name_payload['committee_email'] = (
+            committee_email if '@' in committee_email else f'{committee_email}@villageplayers.ch'
+        )
+
+    new_name = db.names.insert_one(name_payload)
+
+    person_payload = {'name': new_name.inserted_id}
     if address:
         person_payload['address'] = address
     if postcode:
@@ -44,14 +52,10 @@ def insert_person(first_name, surname, address, postcode, address_private, home_
         person_payload['gender'] = gender
     if gdpr:
         person_payload['gdpr'] = convert_date(gdpr)
-    if committee_email:
-        person_payload['committee_email'] = (
-            committee_email if '@' in committee_email else f'{committee_email}@villageplayers.ch'
-        )
 
     new_person = db.people.insert_one(person_payload)
 
-    return f"New person: {str(new_person.inserted_id)}"
+    return f"New person: {str(new_person.inserted_id)}; name: {str(new_name.inserted_id)}"
 
 
 def update_person(person_id, first_name, surname, address, postcode, address_private,
@@ -71,77 +75,77 @@ def update_person(person_id, first_name, surname, address, postcode, address_pri
     except Exception as e:
         return f"Invalid person ID: {e}"
 
-    update_payload = {
-        '$set': {'first_name': first_name, 'surname': surname},
-        '$unset': {}
-    }
-    
-    db = get_database(session["db_session_id"])
-
-    if address:
-        update_payload['$set']['address'] = address
-    else:
-        update_payload['$unset']['address'] = ""
-
-    if postcode:
-        update_payload['$set']['postcode'] = postcode
-    else:
-        update_payload['$unset']['postcode'] = ""
-
-    if address_private:
-        update_payload['$set']['address_private'] = (address_private == ['private'])
-    else:
-        update_payload['$unset']['address_private'] = ""
-
-    if home_phone:
-        update_payload['$set']['home_phone'] = home_phone
-    else:
-        update_payload['$unset']['home_phone'] = ""
-
-    if home_phone_private:
-        update_payload['$set']['home_phone_private'] = (home_phone_private == ['private'])
-    else:
-        update_payload['$unset']['home_phone_private'] = ""
-
-    if mobile:
-        update_payload['$set']['mobile'] = mobile
-    else:
-        update_payload['$unset']['mobile'] = ""
-
-    if mobile_private:
-        update_payload['$set']['mobile_private'] = (mobile_private == ['private'])
-    else:
-        update_payload['$unset']['mobile_private'] = ""
-
-    if email:
-        update_payload['$set']['email'] = email
-    else:
-        update_payload['$unset']['email'] = ""
-
-    if email_private:
-        update_payload['$set']['email_private'] = (email_private == ['private'])
-    else:
-        update_payload['$unset']['email_private'] = ""
-
-    if gender:
-        update_payload['$set']['gender'] = gender
-    else:
-        update_payload['$unset']['gender'] = ""
-
-    if gdpr:
-        update_payload['$set']['gdpr'] = convert_date(gdpr)
-    else:
-        update_payload['$unset']['gdpr'] = ""
+    update_name_payload = {'$set': {'first_name': first_name, 'surname': surname}}
 
     if committee_email:
-        update_payload['$set']['committee_email'] = (
+        update_name_payload['$set']['committee_email'] = (
             committee_email if '@' in committee_email else f'{committee_email}@villageplayers.ch'
         )
     else:
-        update_payload['$unset']['committee_email'] = ""
+        update_name_payload['$unset'] = {'committee_email': ""}
 
-    result = db.people.update_one({'_id': person_id}, update_payload)
-    if result.modified_count == 0:
+    update_person_payload = {'$set': {}, '$unset': {}}
+
+    if address:
+        update_person_payload['$set']['address'] = address
+    else:
+        update_person_payload['$unset']['address'] = ""
+
+    if postcode:
+        update_person_payload['$set']['postcode'] = postcode
+    else:
+        update_person_payload['$unset']['postcode'] = ""
+
+    if address_private:
+        update_person_payload['$set']['address_private'] = (address_private == ['private'])
+    else:
+        update_person_payload['$unset']['address_private'] = ""
+
+    if home_phone:
+        update_person_payload['$set']['home_phone'] = home_phone
+    else:
+        update_person_payload['$unset']['home_phone'] = ""
+
+    if home_phone_private:
+        update_person_payload['$set']['home_phone_private'] = (home_phone_private == ['private'])
+    else:
+        update_person_payload['$unset']['home_phone_private'] = ""
+
+    if mobile:
+        update_person_payload['$set']['mobile'] = mobile
+    else:
+        update_person_payload['$unset']['mobile'] = ""
+
+    if mobile_private:
+        update_person_payload['$set']['mobile_private'] = (mobile_private == ['private'])
+    else:
+        update_person_payload['$unset']['mobile_private'] = ""
+
+    if email:
+        update_person_payload['$set']['email'] = email
+    else:
+        update_person_payload['$unset']['email'] = ""
+
+    if email_private:
+        update_person_payload['$set']['email_private'] = (email_private == ['private'])
+    else:
+        update_person_payload['$unset']['email_private'] = ""
+
+    if gender:
+        update_person_payload['$set']['gender'] = gender
+    else:
+        update_person_payload['$unset']['gender'] = ""
+
+    if gdpr:
+        update_person_payload['$set']['gdpr'] = convert_date(gdpr)
+    else:
+        update_person_payload['$unset']['gdpr'] = ""
+    
+    db = get_database(session["db_session_id"])
+
+    name_result = db.names.update_one({'_id': person_id}, update_name_payload)
+    person_result = db.people.update_one({'name': person_id}, update_person_payload)
+    if name_result.modified_count == 0 or person_result.modified_count == 0:
         return "Person not found or no data changes"
 
     return "Person updated successfully"
@@ -170,8 +174,9 @@ def delete_person(person_id):
     if find_collection_link(person_id, db.committee, 'holder'):
         return "Person cannot be deleted - link to Committee"
 
-    result = db.people.delete_one({'_id': person_id})
-    if result.deleted_count == 0:
+    name_result = db.names.delete_one({'_id': person_id})
+    person_result = db.people.delete_one({'name': person_id})
+    if name_result.deleted_count == 0 and person_result.deleted_count == 0:
         return "Person not found"
 
     return "Person deleted successfully"

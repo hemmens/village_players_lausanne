@@ -283,6 +283,10 @@ def update_form_fill_in_value(collection, field, document_id):
     if not document:
         return ""
 
+    if collection == 'names':
+        person = db.people.find_one({'name': document_id})
+        document = document | person
+
     db_field = update_mapping[collection]['value'].get(field, '')
     if not db_field:
         db_field = update_mapping[collection]['date'].get(field, '')

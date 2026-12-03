@@ -187,19 +187,20 @@ def insert_member(date, amount, mbr_type, season, mbr_renew,
             if not bool(name):
                 continue
 
-            person_payload = {
+            name_payload = {
                 'first_name': name['first_name'],
                 'surname': name['surname']
             }
-            person = db.people.find_one(person_payload)
-            if bool(person):
+            name = db.names.find_one(name_payload)
+            if bool(name):
                 person_ids.append(person['_id'])
             else:
-                person_payload['email_private'] = True
-                new_person = db.people.insert_one(person_payload)
-                if bool(new_person):
-                    person_ids.append(new_person.inserted_id)
+                new_name = db.names.insert_one(name_payload)
+                if bool(new_name):
+                    person_ids.append(new_name.inserted_id)
                     message += f"; New person inserted: {name['full_name']}"
+
+                    db.people.insert_one({'name': new_name.inserted_id})
                 else:
                     return f"New person {name['full_name']} could not be found or created"
 
