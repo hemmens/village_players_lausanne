@@ -120,6 +120,7 @@ people_update_layout = [
             html.Button("Update Person", id='u-people-update'),
             html.Button("Delete Person", id='u-people-delete'),
             html.Button("Empty All Fields", id='u-people-empty'),
+            html.Button("Migrate Names", id='u-people-migrate'),
             html.A(
                 html.Button("Insert", id='u-people-insert'), href='/people/insert/'
             ),
