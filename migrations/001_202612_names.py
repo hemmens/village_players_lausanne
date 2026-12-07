@@ -1,12 +1,34 @@
+"""
+This migration 
+"""
+
+import os
+from dotenv import load_dotenv
 from flask import has_request_context, session
+
+from pymongo.mongo_client import MongoClient
+from pymongo.server_api import ServerApi
 
 from database import get_database
 
-def migrate_names():
-    if not has_request_context():
-        return
+load_dotenv()
 
-    db = get_database(session["db_session_id"])
+def migrate_names():
+    uri = os.getenv("URI_TEMPLATE", "")
+    username = os.getenv("USERNAME_ADMIN")
+    password = os.getenv("PASSWORD_ADMIN")
+    uri_pw = uri.replace("{{user}}", username).replace("{{pw}}", password)
+
+    client = MongoClient(uri_pw, server_api=ServerApi('1'), serverSelectionTimeoutMS=5000)
+
+    try:
+        client.admin.command("ping")
+        print("Connection successful")
+    except Exception as e:
+        client.close()
+        raise Exception("The following error occurred: ", e)
+
+    db = client.myDatabase
 
     people = {
         x['_id']: {
@@ -75,3 +97,5 @@ def migrate_names():
         message += f"Transaction ({result.modified_count})"
 
         print(message)
+
+    client.close()
