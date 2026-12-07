@@ -26,6 +26,8 @@ def insert_person(first_name, surname, address, postcode, address_private, home_
         name_payload['committee_email'] = (
             committee_email if '@' in committee_email else f'{committee_email}@villageplayers.ch'
         )
+    if gender:
+        name_payload['gender'] = gender
 
     new_name = db.names.insert_one(name_payload)
 
@@ -48,8 +50,6 @@ def insert_person(first_name, surname, address, postcode, address_private, home_
         person_payload['email'] = email
     if email_private:
         person_payload['email_private'] = (email_private == ['private'])
-    if gender:
-        person_payload['gender'] = gender
     if gdpr:
         person_payload['gdpr'] = convert_date(gdpr)
 
@@ -75,6 +75,8 @@ def update_person(person_id, first_name, surname, address, postcode, address_pri
     except Exception as e:
         return f"Invalid person ID: {e}"
 
+    # NAME PAYLOAD
+
     update_name_payload = {'$set': {'first_name': first_name, 'surname': surname}}
 
     if committee_email:
@@ -83,6 +85,13 @@ def update_person(person_id, first_name, surname, address, postcode, address_pri
         )
     else:
         update_name_payload['$unset'] = {'committee_email': ""}
+
+    if gender:
+        update_name_payload['$set']['gender'] = gender
+    else:
+        update_name_payload['$unset']['gender'] = ""
+
+    # PERSON PAYLOAD
 
     update_person_payload = {'$set': {}, '$unset': {}}
 
@@ -130,11 +139,6 @@ def update_person(person_id, first_name, surname, address, postcode, address_pri
         update_person_payload['$set']['email_private'] = (email_private == ['private'])
     else:
         update_person_payload['$unset']['email_private'] = ""
-
-    if gender:
-        update_person_payload['$set']['gender'] = gender
-    else:
-        update_person_payload['$unset']['gender'] = ""
 
     if gdpr:
         update_person_payload['$set']['gdpr'] = convert_date(gdpr)
