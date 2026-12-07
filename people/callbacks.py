@@ -1,4 +1,4 @@
-from dash import Input, Output, ctx
+from dash import Input, Output, ctx, no_update
 
 from current_role import current_role
 from database import get_names_for_person_update, update_form_fill_in_value
@@ -97,8 +97,10 @@ def register_people_update_callbacks(app, server):
             )
             def update_field_value(selected_id, empty_clicks, field=field):
                 if ctx.triggered_id == 'u-people-empty':
-                    return None
-                return update_form_fill_in_value('people', field, selected_id)
+                    if field not in {'first-name', 'surname'}:
+                        return None
+                    return no_update
+                return update_form_fill_in_value('names', field, selected_id)
 
     @app.callback(
         Output('u-people-message', 'children'),

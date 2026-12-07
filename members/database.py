@@ -5,7 +5,7 @@ from bson.objectid import ObjectId
 from flask import has_request_context, session
 
 from database import get_database
-from variables import MEMBER_LIST_COLUMNS
+from variables import MEMBER_LIST_COLUMNS, MEMBERSHIP_EMAIL
 
 SORT_COLUMNS = ['season', 'surname']
 
@@ -42,7 +42,9 @@ def get_member_list(role, seasons, types, persons, columns):
         members = members[members['person'].isin(person_ids)]
 
     members.set_index('_id', inplace=True)
+    names = pd.DataFrame(db.names.find()).set_index('_id')
     people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = people.join(names, 'name')
     members = members.join(people, 'person')
 
     if role == "Public":
@@ -95,7 +97,7 @@ def get_member_check(first_name, surname, email, season):
 
     db = get_database(session["db_session_id"])
 
-    people = pd.DataFrame(db.people.find({})).set_index('_id')
+    people = pd.DataFrame(db.names.find({})).set_index('_id')
     members = pd.DataFrame(db.members.find({'season': season}))
     members = members.join(people, 'person')
     if members.shape[0] == 0:
@@ -114,35 +116,7 @@ def get_member_check(first_name, surname, email, season):
 
         return f"{member.full_name.title()} is a {season} member ({member_type})"
 
-    if member.ratio < 0.5:
-        return "This name does not match any members for this season"
-
-    if email:
-        members = members[members.email == email]
-        if members.shape[0] == 0:
-            return "No members with this email address were found"
-
-        member_dups = set(members.full_name.to_list())
-
-        if len(member_dups) >= 2:
-            return """
-                    Multiple members found with the same email address.
-                    Please contact info@villageplayers.ch.
-                """
-
-        member = members.iloc[0]
-        if member.ratio >= 0.5:
-            members = members[members.full_name == member.full_name]
-            member_type = return_member_types(members)
-
-            return f"{member.full_name.title()} is a {season} member ({member_type})"
-        else:
-            return """
-                    This email matches a member but the provided name does not.
-                    Please contact info@villageplayers.ch.
-                """
-
-    return "Please provide an email address for additional verification"
+    return f"Member not found for this season. Please contact {MEMBERSHIP_EMAIL}."
 
 
 def insert_member(m_type, season, person):

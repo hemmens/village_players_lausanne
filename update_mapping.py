@@ -20,7 +20,7 @@ update_mapping = {
         'value': {'title': 'title', 'venue': 'venue', 'poster-url': 'poster_url'},
         'date': {'open': 'open_date', 'close': 'close_date'},
     },
-    'people': {
+    'names': {
         'value': {
             'first-name': 'first_name', 'surname': 'surname', 'address': 'address',
             'postcode': 'postcode', 'address-private': 'address_private',
