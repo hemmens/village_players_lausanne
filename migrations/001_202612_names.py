@@ -1,15 +1,16 @@
 """
-This migration 
+This migration removes first name, surname, gender, and committee email from the people
+Collection, which includes sensitive data such as address, phone number, and personal email,
+and adds them to a separate Collection for names. This allows us to alter the database
+permissions so as to make the sensitive data completely unavailable while ensuring that data
+that should be fully accessible, such as names, remains accessible.
 """
 
 import os
 from dotenv import load_dotenv
-from flask import has_request_context, session
 
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
-
-from database import get_database
 
 load_dotenv()
 
@@ -34,13 +35,15 @@ def migrate_names():
         x['_id']: {
             'first_name': x['first_name'],
             'surname': x['surname'],
-            'committee_email': x.get('committee_email')
+            'committee_email': x.get('committee_email'),
+            'gender': x.get('gender'),
         }
         for x in db.people.find()
     }
     for _, value in people.items():
-        if value['committee_email'] is None:
-            del value['committee_email']
+        for field in ['committee_email', 'gender']:
+            if value[field] is None:
+                del value[field]
 
     if db.names.find_one() is not None:
         print("Names already contains records")
@@ -55,7 +58,9 @@ def migrate_names():
             print(f"Person: {person['first_name']} {person['surname']}; name not uploaded")
             continue
         if len(name) >= 2:
-            print(f"Person: {person['first_name']} {person['surname']}; name uploaded multiple times")
+            print(
+                f"Person: {person['first_name']} {person['surname']}; name uploaded multiple times"
+            )
             continue
 
         name = name[0]
@@ -63,8 +68,9 @@ def migrate_names():
             '$set': {'name': name['_id']},
             '$unset': {'first_name': "", 'surname': ""}
         }
-        if 'committee_email' in person.keys():
-            person_update['$unset']['committee_email'] = ""
+        for field in ['committee_email', 'gender']:
+            if field in person.keys():
+                person_update['$unset'][field] = ""
 
         result = db.people.update_one({'_id': pid}, person_update)
         if result.modified_count == 0:
