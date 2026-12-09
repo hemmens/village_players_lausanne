@@ -521,6 +521,13 @@ def register_transactions_update_callbacks(app, server):
     def update_transactions_list(loaded):
         return get_productions()
 
+    @app.callback(
+        Output('u-transactions-recipient', 'options'),
+        Input('u-transactions-loaded', 'value'),
+    )
+    def update_recipient(loaded):
+        return get_names(add_empty=True) + get_productions()
+
     for datatype in ['value', 'date']:
         for field in update_mapping['transactions'][datatype].keys():
             @app.callback(
@@ -533,15 +540,15 @@ def register_transactions_update_callbacks(app, server):
     @app.callback(
         Output('u-transactions-message', 'children'),
         Input('u-transactions-update', 'n_clicks'),
-        State('u-transactions-select', 'value'),
-        State('u-transactions-type', 'value'),
-        State('u-transactions-date', 'date'),
-        State('u-transactions-amount', 'value'),
-        State('u-transactions-description', 'value'),
-        State('u-transactions-recipient', 'value'),
-        State('u-transactions-recipient-text', 'value'),
-        State('u-transactions-production', 'value'),
-        State('u-transactions-prod-category', 'value'),
+        Input('u-transactions-select', 'value'),
+        Input('u-transactions-type', 'value'),
+        Input('u-transactions-date', 'date'),
+        Input('u-transactions-amount', 'value'),
+        Input('u-transactions-description', 'value'),
+        Input('u-transactions-recipient', 'value'),
+        Input('u-transactions-recipient-text', 'value'),
+        Input('u-transactions-production', 'value'),
+        Input('u-transactions-prod-category', 'value'),
         prevent_initial_call=True
     )
     def change_transactions_details(
@@ -553,3 +560,4 @@ def register_transactions_update_callbacks(app, server):
                 trans_id, t_type, date, amount, description, recipient, recipient_text,
                 production_id, prod_category
             )
+        return None

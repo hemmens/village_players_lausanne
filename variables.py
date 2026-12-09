@@ -45,6 +45,7 @@ PROD_CATEGORIES = [
     "Theatre-related",
     "Transport",
     "Cast Gifts",
+    "Tax",
     "Other",
 ]
 ROLE_TYPES = [
