@@ -38,6 +38,15 @@ MEMBER_TYPES = [
     "Dec-Feb",
     "Mar-May",    
 ]
+PROD_CATEGORIES = [
+    "Performance Rights & Scripts",
+    "Publicity",
+    "Props, Sets, & Costumes",
+    "Theatre-related",
+    "Transport",
+    "Cast Gifts",
+    "Other",
+]
 ROLE_TYPES = [
     'Director',
     'Cast',

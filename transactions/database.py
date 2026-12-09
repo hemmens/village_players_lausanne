@@ -242,7 +242,8 @@ def insert_member(date, amount, mbr_type, season, mbr_renew,
 
 
 def insert_misc_transaction(
-    t_type, date, amount, description=None, recipient=None, recipient_text=None, production_id=None
+    t_type, date, amount, description=None, recipient=None, recipient_text=None,
+    production_id=None, prod_cat=None,
 ):
     db = get_database(session["db_session_id"])
     payload = {
@@ -263,6 +264,7 @@ def insert_misc_transaction(
         payload['Description'] = description
     if production_id:
         payload['Production'] = ObjectId(production_id)
+        payload['Category'] = prod_cat if bool(prod_cat) else "Other"
 
     db.transactions.insert_one(payload)
 

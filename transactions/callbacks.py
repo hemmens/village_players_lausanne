@@ -274,33 +274,34 @@ def register_transactions_insert_callbacks(app, server):
             return None
         return no_update
 
-    @app.callback(
-        Output('a-transactions-production', 'disabled'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def disable_production(loaded, t_type):
-        return not bool(t_type) or (t_type != 'Production')
+    for field in ['production', 'prod-category']:
+        @app.callback(
+            Output(f'a-transactions-{field}', 'disabled'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def disable_production(loaded, t_type):
+            return not bool(t_type) or (t_type != 'Production')
 
-    @app.callback(
-        Output('a-transactions-production', 'style'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def greyout_production(loaded, t_type):
-        return grey_out if (
-            not bool(t_type) or (t_type != 'Production')
-        ) else {}
+        @app.callback(
+            Output(f'a-transactions-{field}', 'style'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def greyout_production(loaded, t_type):
+            return grey_out if (
+                not bool(t_type) or (t_type != 'Production')
+            ) else {}
 
-    @app.callback(
-        Output('a-transactions-production', 'value'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def empty_production(loaded, t_type):
-        return None if (
-            not bool(t_type) or (t_type != 'Production')
-        ) else no_update
+        @app.callback(
+            Output(f'a-transactions-{field}', 'value'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def empty_production(loaded, t_type):
+            return None if (
+                not bool(t_type) or (t_type != 'Production')
+            ) else no_update
 
     for field in ['member-type', 'season', 'renew', 'new-1']:
         @app.callback(
@@ -469,13 +470,16 @@ def register_transactions_insert_callbacks(app, server):
         Input('a-transactions-new-3', 'value'),
         Input('a-transactions-existing', 'value'),
         Input('a-transactions-production', 'value'),
+        Input('a-transactions-prod-category', 'value'),
         prevent_initial_call=True
     )
     def new_transaction(n_clicks, t_type, date, amount, description, recipient, recipient_text,
-                            m_type, season, renew, new_1, new_2, new_3, existing, production_id):
+                            m_type, season, renew, new_1, new_2, new_3, existing, production_id,
+                            prod_cat):
         if ctx.triggered_id == "a-transactions-insert":
             return insert_transaction(t_type, date, amount, description, recipient, recipient_text,
-                            m_type, season, renew, new_1, new_2, new_3, existing, production_id)
+                            m_type, season, renew, new_1, new_2, new_3, existing, production_id,
+                            prod_cat)
         return None
 
 
