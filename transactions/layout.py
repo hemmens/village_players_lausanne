@@ -48,9 +48,9 @@ transactions_lookup_layout = [
             html.A(
                 html.Button("Insert", id='f-transactions-insert'), href='/transactions/insert/'
             ),
-            # html.A(
-            #     html.Button("Update", id='f-transactions-update'), href='/transactions/update/'
-            # ),
+            html.A(
+                html.Button("Update", id='f-transactions-update'), href='/transactions/update/'
+            ),
         ],
         id='f-transactions-treasurer-access',
         hidden=True
@@ -107,14 +107,59 @@ transactions_insert_layout = [
             html.A(
                 html.Button("Lookup", id='a-transactions-lookup'), href='/transactions/lookup/'
             ),
-            # html.A(
-            #     html.Button("Update", id='a-transactions-update'), href='/transactions/update/'
-            # ),
+            html.A(
+                html.Button("Update", id='a-transactions-update'), href='/transactions/update/'
+            ),
         ],
         id='a-transactions-access',
         hidden=True
     ),
     html.A(
         html.Button("Home", id='a-transactions-home'), href='/'
+    ),
+]
+
+transactions_update_layout = [
+    dcc.Store(id='u-transactions-loaded', data=True),
+    dcc.Store(id='u-transactions-role', storage_type='session'),
+    html.H1('Village Players Database Interface'),
+    html.H2('Transactions - Update'),
+    html.Div(
+        "Treasurer access only", id='u-transactions-no-access', hidden=False
+    ),
+    html.Div(
+        [
+            html.Label("Select Reference Number: "),
+            dcc.Dropdown(id='u-transactions-select', options=[]),
+            html.Label("Transaction Type (required): "),
+            dcc.Dropdown(id='u-transactions-type', options=TRANSACTION_TYPES),
+            html.Label("Date (required): "),
+            dcc.DatePickerSingle(id='u-transactions-date'),
+            html.Label("Amount (required): "),
+            dcc.Input(id='u-transactions-amount', type='number'),
+            html.Label("Description: "),
+            dcc.Input(id='u-transactions-description', type='text'),
+            html.Label("Recipient: "),
+            dcc.Dropdown(id='u-transactions-recipient', options=[]),
+            html.Label("Recipient (text): "),
+            dcc.Input(id='u-transactions-recipient-text', type='text'),
+            html.Label("Production: "),
+            dcc.Dropdown(id='u-transactions-production', options=[]),
+            html.Label("Production Category: "),
+            dcc.Dropdown(id='u-transactions-prod-category', options=[''] + PROD_CATEGORIES),
+            html.Div(id='u-transactions-message'),
+            html.Button("Update Transaction", id='u-transactions-update'),
+            html.A(
+                html.Button("Lookup", id='u-transactions-lookup'), href='/transactions/lookup/'
+            ),
+            html.A(
+                html.Button("Insert", id='u-transactions-insert'), href='/transactions/insert/'
+            ),
+        ],
+        id='u-transactions-access',
+        hidden=True
+    ),
+    html.A(
+        html.Button("Home", id='u-transactions-home'), href='/'
     ),
 ]

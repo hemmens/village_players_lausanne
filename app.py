@@ -51,8 +51,13 @@ from productions.callbacks import (
 from productions.layout import (
     productions_insert_layout, productions_lookup_layout, productions_update_layout
 )
-from transactions.callbacks import register_transactions_insert_callbacks, register_transactions_lookup_callbacks
-from transactions.layout import transactions_insert_layout, transactions_lookup_layout
+from transactions.callbacks import (
+    register_transactions_insert_callbacks, register_transactions_lookup_callbacks,
+    register_transactions_update_callbacks
+)
+from transactions.layout import (
+    transactions_insert_layout, transactions_lookup_layout, transactions_update_layout
+)
 
 app = Flask(__name__)
 app.secret_key = os.getenv("FLASK_SECRET_KEY", "")
@@ -126,7 +131,7 @@ for route in [
     'castcrew/insert', 'castcrew/update',
     'people/insert', 'people/update',
     'balance/lookup', 'balance/insert',
-    'transactions/lookup', 'transactions/insert',
+    'transactions/lookup', 'transactions/insert', 'transactions/update',
 ]:
     dashboards[route] = Dash(
         __name__ + '_' + route.replace('/', '_'),
@@ -330,6 +335,8 @@ dashboards['transactions/insert'].layout = transactions_insert_layout
 register_transactions_insert_callbacks(dashboards['transactions/insert'], app)
 dashboards['transactions/lookup'].layout = transactions_lookup_layout
 register_transactions_lookup_callbacks(dashboards['transactions/lookup'], app)
+dashboards['transactions/update'].layout = transactions_update_layout
+register_transactions_update_callbacks(dashboards['transactions/update'], app)
 
 for dashboard in dashboards.values():
     content = dashboard.layout

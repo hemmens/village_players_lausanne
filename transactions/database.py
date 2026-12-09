@@ -3,9 +3,11 @@ import re
 
 from bson.objectid import ObjectId
 from dash import no_update
-from flask import session
+from flask import has_request_context, session
 
-from database import convert_date, extract_name, get_database, get_new_ref, handle_decimal
+from database import (
+    convert_date, extract_name, find_collection_link, get_database, get_new_ref, handle_decimal
+)
 
 
 def get_recipients():
@@ -60,6 +62,16 @@ def prefill_description(payee):
     if descriptions.shape[0] == 1:
         return descriptions.iloc[0]
     return no_update
+
+
+def get_reference_numbers():
+    db = get_database(session["db_session_id"])
+    ref_numbers = pd.DataFrame(db.transactions.find())[['_id', 'Reference']]
+    ref_numbers.sort_values('Reference', ascending=False, inplace=True)
+    ref_numbers = ref_numbers.apply(
+        lambda row: {'label': row.Reference, 'value': str(row._id)}, axis=1
+    )
+    return ref_numbers.to_list()
 
 
 def get_transactions(t_type, start_date, end_date, recipient, production):
@@ -336,3 +348,50 @@ def insert_transaction(t_type, date, amount, description, recipient, recipient_t
         return insert_bank_charge(date, amount, description=description)
 
     return "Transaction Type not recognised"
+
+
+def update_transaction(
+        transaction_id, t_type, date, amount, description, recipient, recipient_text,
+        production_id, prod_category
+):
+    if not has_request_context():
+        return ""
+
+    if not bool(transaction_id):
+        return "Transaction ID is required"
+
+    if not bool(t_type) or not bool(date) or not bool(amount):
+        return "Type, date, and amount are required"
+
+    try:
+        transaction_id = ObjectId(transaction_id)
+    except Exception as e:
+        return f"Invalid transaction ID: {e}"
+
+    update_payload = {
+        '$set': {'Date': convert_date(date), 'Amount': handle_decimal(amount), 'Type': t_type,},
+        '$unset': {}
+    }
+    
+    db = get_database(session["db_session_id"])
+
+    if description:
+        update_payload['$set']['Description'] = description
+    else:
+        update_payload['$unset']['Description'] = ""
+
+    if production_id:
+        update_payload['$set']['Production'] = ObjectId(production_id)
+    else:
+        update_payload['$unset']['Production'] = ""
+
+    if prod_category:
+        update_payload['$set']['Category'] = prod_category
+    else:
+        update_payload['$unset']['Category'] = ""
+
+    result = db.transactions.update_one({'_id': transaction_id}, update_payload)
+    if result.modified_count == 0:
+        return "Transaction not found or no data changes"
+
+    return "Transaction updated successfully"
