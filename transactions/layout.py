@@ -1,7 +1,7 @@
 from dash import html, dcc
 import dash_ag_grid as dag
 
-from variables import MEMBER_TYPES, SEASONS, TRANSACTION_TYPES
+from variables import MEMBER_TYPES, PROD_CATEGORIES, SEASONS, TRANSACTION_TYPES
 
 RECIPIENT_TYPES = ['', 'From Database', 'Previous Payee', 'New Payee']
 
@@ -100,6 +100,8 @@ transactions_insert_layout = [
             dcc.Dropdown(id='a-transactions-existing', options=[]),
             html.Label("Production: "),
             dcc.Dropdown(id='a-transactions-production', options=[]),
+            html.Label("Production Category: "),
+            dcc.Dropdown(id='a-transactions-prod-category', options=[''] + PROD_CATEGORIES),
             html.Div(id='a-transactions-message'),
             html.Button("Insert New Transaction", id='a-transactions-insert'),
             html.A(
