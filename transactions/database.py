@@ -6,7 +6,7 @@ from dash import no_update
 from flask import has_request_context, session
 
 from database import (
-    convert_date, extract_name, find_collection_link, get_database, get_new_ref, handle_decimal
+    convert_date, extract_name, get_database, get_new_ref, handle_decimal
 )
 
 
@@ -101,7 +101,7 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
 
     transactions.Amount = transactions.Amount.astype(str)
     transactions.Date = transactions.Date.apply(lambda d: d.strftime("%d %B %Y"))
-    for col in ['Recipient', 'Production']:
+    for col in ['Recipient', 'Production', 'Category']:
         if col not in transactions.columns:
             transactions[col] = None
 
@@ -127,7 +127,12 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         ), axis=1
     )
 
-    transactions = transactions[['Type', 'Reference', 'Date', 'Amount', 'Description', 'Recipient', 'Production']]
+    transactions = transactions[
+        [
+            'Type', 'Reference', 'Date', 'Amount', 'Description',
+            'Recipient', 'Production', 'Category',
+        ]
+    ]
     transactions = transactions.join(productions, 'Production')
     transactions = transactions.join(festivals, 'Production', rsuffix='_festival')
     transactions['Production'] = transactions.apply(
@@ -142,7 +147,12 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         ), axis=1
     )
 
-    transactions = transactions[['Type', 'Reference', 'Date', 'Amount', 'Description', 'Recipient', 'Production']]
+    transactions = transactions[
+        [
+            'Type', 'Reference', 'Date', 'Amount', 'Description',
+            'Recipient', 'Production', 'Category',
+        ]
+    ]
     transactions.sort_values('Reference', ascending=False, inplace=True)
     if any([bool(t) for t in [t_type, start_date, end_date, recipient, production]]):
         transactions = pd.concat(
