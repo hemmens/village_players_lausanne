@@ -42,9 +42,11 @@ def get_member_list(role, seasons, types, persons, columns):
         members = members[members['person'].isin(person_ids)]
 
     members.set_index('_id', inplace=True)
-    names = pd.DataFrame(db.names.find()).set_index('_id')
+    names = pd.DataFrame(db.names.find())
     people = pd.DataFrame(db.people.find()).set_index('_id')
-    people = people.join(names, 'name')
+    if not names.empty:
+        names.set_index('_id', inplace=True)
+        people = people.join(names, 'name')
     members = members.join(people, 'person')
 
     if role == "Public":
@@ -97,7 +99,10 @@ def get_member_check(first_name, surname, email, season):
 
     db = get_database(session["db_session_id"])
 
-    people = pd.DataFrame(db.names.find({})).set_index('_id')
+    people = pd.DataFrame(db.names.find({}))
+    if people.empty:
+        people = pd.DataFrame(db.people.find({}))
+    people.set_index('_id', inplace=True)
     members = pd.DataFrame(db.members.find({'season': season}))
     members = members.join(people, 'person')
     if members.shape[0] == 0:

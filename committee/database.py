@@ -38,7 +38,10 @@ def get_committee_list(role, seasons):
         return pd.DataFrame().to_dict('records')
 
     committee.set_index('_id', inplace=True)
-    people = pd.DataFrame(db.names.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find())
+    if people.empty:
+        people = pd.DataFrame(db.people.find())
+    people.set_index('_id', inplace=True)
     committee = committee.join(people, 'holder')
     committee['full_name'] = committee.apply(lambda row: f"{row.first_name} {row.surname}", axis=1)
 

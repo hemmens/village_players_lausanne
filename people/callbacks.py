@@ -89,7 +89,7 @@ def register_people_update_callbacks(app, server):
         return get_names_for_person_update()
 
     for datatype in ['value', 'date']:
-        for field in update_mapping['people'][datatype].keys():
+        for field in update_mapping['names'][datatype].keys():
             @app.callback(
                 Output(f'u-people-{field}', datatype),
                 Input('u-people-select', 'value'),
