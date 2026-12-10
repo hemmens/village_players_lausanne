@@ -4,7 +4,9 @@ from datetime import date, datetime, timedelta
 from dash import Input, Output, State, ctx, dcc, no_update
 
 from current_role import current_role
-from database import get_members, get_names, get_productions, update_form_fill_in_value
+from database import (
+    get_members, get_names, get_names_for_person_update, get_productions, update_form_fill_in_value
+)
 from transactions.database import (
     get_nonperson_payees, get_recipients, get_reference_numbers, get_transactions,
     insert_transaction, prefill_description, update_transaction
@@ -526,7 +528,7 @@ def register_transactions_update_callbacks(app, server):
         Input('u-transactions-loaded', 'value'),
     )
     def update_recipient(loaded):
-        return get_names(add_empty=True) + get_productions()
+        return get_names_for_person_update(add_empty=True) + get_productions()
 
     for datatype in ['value', 'date']:
         for field in update_mapping['transactions'][datatype].keys():

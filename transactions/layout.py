@@ -36,6 +36,7 @@ transactions_lookup_layout = [
                     {'field': 'Description', 'width': 300},
                     {'field': 'Recipient', 'width': 300},
                     {'field': 'Production', 'width': 300},
+                    {'field': 'Category', 'label': 'Production Category', 'width': 300},
                 ]
             ),
             html.Button("Export to Excel", id='f-transactions-button'),
