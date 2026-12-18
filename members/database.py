@@ -88,7 +88,7 @@ def get_member_list(role, seasons, types, persons, columns):
     return members.to_dict('records')
 
 
-def get_member_check(first_name, surname, email, season):
+def get_member_check(first_name, surname, season):
     if not has_request_context():
         return None
 
