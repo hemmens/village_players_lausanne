@@ -11,7 +11,7 @@ from database import convert_date, extract_name, get_database, get_new_ref, hand
 def get_recipients():
     db = get_database(session["db_session_id"])
     transactions = pd.DataFrame(db.transactions.find({'Recipient': {'$ne' : None}}))
-    people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find()).set_index('_id')
     transactions = transactions.join(people, 'Recipient')
     transactions['label'] = transactions.apply(
         lambda row: (
@@ -93,7 +93,7 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         if col not in transactions.columns:
             transactions[col] = None
 
-    people = pd.DataFrame(db.people.find()).set_index('_id')
+    people = pd.DataFrame(db.names.find()).set_index('_id')
     productions = pd.DataFrame(db.productions.find()).set_index('_id')
     festivals = pd.DataFrame(db.festivals.find()).set_index('_id')
     transactions = transactions.join(people, 'Recipient')
@@ -187,19 +187,20 @@ def insert_member(date, amount, mbr_type, season, mbr_renew,
             if not bool(name):
                 continue
 
-            person_payload = {
+            name_payload = {
                 'first_name': name['first_name'],
                 'surname': name['surname']
             }
-            person = db.people.find_one(person_payload)
-            if bool(person):
+            name = db.names.find_one(name_payload)
+            if bool(name):
                 person_ids.append(person['_id'])
             else:
-                person_payload['email_private'] = True
-                new_person = db.people.insert_one(person_payload)
-                if bool(new_person):
-                    person_ids.append(new_person.inserted_id)
+                new_name = db.names.insert_one(name_payload)
+                if bool(new_name):
+                    person_ids.append(new_name.inserted_id)
                     message += f"; New person inserted: {name['full_name']}"
+
+                    db.people.insert_one({'name': new_name.inserted_id})
                 else:
                     return f"New person {name['full_name']} could not be found or created"
 

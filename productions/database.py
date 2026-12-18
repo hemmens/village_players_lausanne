@@ -110,13 +110,14 @@ def get_production_details(production_id):
                 if 'role_name' not in castcrew.columns or pd.isna(participant.role_name)
                 else participant.role_name
             )
-            person = db.people.find_one({'_id': participant['person']})
-            row_data.append(
-                {
-                    'detail': role,
-                    'info': f"{person['first_name']} {person['surname']}",
-                }
-            )
+            person = db.names.find_one({'_id': participant['person']})
+            if person is not None:
+                row_data.append(
+                    {
+                        'detail': role,
+                        'info': f"{person['first_name']} {person['surname']}",
+                    }
+                )
 
     return pd.DataFrame(row_data).to_dict('records')
 
@@ -146,7 +147,7 @@ def get_production_costs(production_id):
             elif type(cost['Recipient']) == str:
                 recipient = cost['Recipient']
             else:
-                recipient = db.people.find_one({'_id': cost['Recipient']})
+                recipient = db.names.find_one({'_id': cost['Recipient']})
                 if not recipient:
                     recipient = db.productions.find_one({'_id': cost['Recipient']})
                     if not recipient:
