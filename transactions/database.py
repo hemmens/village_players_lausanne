@@ -3,9 +3,11 @@ import re
 
 from bson.objectid import ObjectId
 from dash import no_update
-from flask import session
+from flask import has_request_context, session
 
-from database import convert_date, extract_name, get_database, get_new_ref, handle_decimal
+from database import (
+    convert_date, extract_name, get_database, get_new_ref, handle_decimal
+)
 
 
 def get_recipients():
@@ -62,6 +64,16 @@ def prefill_description(payee):
     return no_update
 
 
+def get_reference_numbers():
+    db = get_database(session["db_session_id"])
+    ref_numbers = pd.DataFrame(db.transactions.find())[['_id', 'Reference']]
+    ref_numbers.sort_values('Reference', ascending=False, inplace=True)
+    ref_numbers = ref_numbers.apply(
+        lambda row: {'label': row.Reference, 'value': str(row._id)}, axis=1
+    )
+    return ref_numbers.to_list()
+
+
 def get_transactions(t_type, start_date, end_date, recipient, production):
     transaction_filter = {}
     
@@ -89,7 +101,7 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
 
     transactions.Amount = transactions.Amount.astype(str)
     transactions.Date = transactions.Date.apply(lambda d: d.strftime("%d %B %Y"))
-    for col in ['Recipient', 'Production']:
+    for col in ['Recipient', 'Production', 'Category']:
         if col not in transactions.columns:
             transactions[col] = None
 
@@ -115,7 +127,12 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         ), axis=1
     )
 
-    transactions = transactions[['Type', 'Reference', 'Date', 'Amount', 'Description', 'Recipient', 'Production']]
+    transactions = transactions[
+        [
+            'Type', 'Reference', 'Date', 'Amount', 'Description',
+            'Recipient', 'Production', 'Category',
+        ]
+    ]
     transactions = transactions.join(productions, 'Production')
     transactions = transactions.join(festivals, 'Production', rsuffix='_festival')
     transactions['Production'] = transactions.apply(
@@ -130,7 +147,12 @@ def get_transactions(t_type, start_date, end_date, recipient, production):
         ), axis=1
     )
 
-    transactions = transactions[['Type', 'Reference', 'Date', 'Amount', 'Description', 'Recipient', 'Production']]
+    transactions = transactions[
+        [
+            'Type', 'Reference', 'Date', 'Amount', 'Description',
+            'Recipient', 'Production', 'Category',
+        ]
+    ]
     transactions.sort_values('Reference', ascending=False, inplace=True)
     if any([bool(t) for t in [t_type, start_date, end_date, recipient, production]]):
         transactions = pd.concat(
@@ -243,7 +265,8 @@ def insert_member(date, amount, mbr_type, season, mbr_renew,
 
 
 def insert_misc_transaction(
-    t_type, date, amount, description=None, recipient=None, recipient_text=None, production_id=None
+    t_type, date, amount, description=None, recipient=None, recipient_text=None,
+    production_id=None, prod_cat=None,
 ):
     db = get_database(session["db_session_id"])
     payload = {
@@ -264,6 +287,7 @@ def insert_misc_transaction(
         payload['Description'] = description
     if production_id:
         payload['Production'] = ObjectId(production_id)
+        payload['Category'] = prod_cat if bool(prod_cat) else "Other"
 
     db.transactions.insert_one(payload)
 
@@ -335,3 +359,50 @@ def insert_transaction(t_type, date, amount, description, recipient, recipient_t
         return insert_bank_charge(date, amount, description=description)
 
     return "Transaction Type not recognised"
+
+
+def update_transaction(
+        transaction_id, t_type, date, amount, description, recipient, recipient_text,
+        production_id, prod_category
+):
+    if not has_request_context():
+        return ""
+
+    if not bool(transaction_id):
+        return "Transaction ID is required"
+
+    if not bool(t_type) or not bool(date) or not bool(amount):
+        return "Type, date, and amount are required"
+
+    try:
+        transaction_id = ObjectId(transaction_id)
+    except Exception as e:
+        return f"Invalid transaction ID: {e}"
+
+    update_payload = {
+        '$set': {'Date': convert_date(date), 'Amount': handle_decimal(amount), 'Type': t_type,},
+        '$unset': {}
+    }
+    
+    db = get_database(session["db_session_id"])
+
+    if description:
+        update_payload['$set']['Description'] = description
+    else:
+        update_payload['$unset']['Description'] = ""
+
+    if production_id:
+        update_payload['$set']['Production'] = ObjectId(production_id)
+    else:
+        update_payload['$unset']['Production'] = ""
+
+    if prod_category:
+        update_payload['$set']['Category'] = prod_category
+    else:
+        update_payload['$unset']['Category'] = ""
+
+    result = db.transactions.update_one({'_id': transaction_id}, update_payload)
+    if result.modified_count == 0:
+        return "Transaction not found or no data changes"
+
+    return "Transaction updated successfully"

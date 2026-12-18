@@ -105,12 +105,11 @@ def register_member_search_callbacks(app):
         Input('s-member-search', 'n_clicks'),
         State('s-member-first-name', 'value'),
         State('s-member-surname', 'value'),
-        State('s-member-email', 'value'),
         State('s-member-season', 'value'),
         prevent_initial_call=True
     )
-    def check_member(n_clicks, first_name, surname, email, season):
-        return get_member_check(first_name, surname, email, season)
+    def check_member(n_clicks, first_name, surname, season):
+        return get_member_check(first_name, surname, season)
 
 
 def register_member_insert_callbacks(app, server):
