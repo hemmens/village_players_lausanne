@@ -14,14 +14,7 @@ from pymongo.server_api import ServerApi
 
 load_dotenv()
 
-def migrate_names():
-    uri = os.getenv("URI_TEMPLATE", "")
-    username = os.getenv("USERNAME_ADMIN")
-    password = os.getenv("PASSWORD_ADMIN")
-    uri_pw = uri.replace("{{user}}", username).replace("{{pw}}", password)
-
-    client = MongoClient(uri_pw, server_api=ServerApi('1'), serverSelectionTimeoutMS=5000)
-
+def migrate_names(client):
     try:
         client.admin.command("ping")
         print("Connection successful")
@@ -104,4 +97,11 @@ def migrate_names():
 
         print(message)
 
-    client.close()
+uri = os.getenv("URI_TEMPLATE", "")
+username = os.getenv("USERNAME_ADMIN")
+password = os.getenv("PASSWORD_ADMIN")
+uri_pw = uri.replace("{{user}}", username).replace("{{pw}}", password)
+
+client = MongoClient(uri_pw, server_api=ServerApi('1'), serverSelectionTimeoutMS=5000)
+migrate_names(client)
+client.close()
