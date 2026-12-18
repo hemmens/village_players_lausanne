@@ -47,6 +47,7 @@ def get_member_list(role, seasons, types, persons, columns):
     if not names.empty:
         names.set_index('_id', inplace=True)
         people = people.join(names, 'name')
+        people.set_index('name', inplace=True, drop=True)
     members = members.join(people, 'person')
 
     if role == "Public":
