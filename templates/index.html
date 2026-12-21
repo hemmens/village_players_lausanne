@@ -46,9 +46,9 @@
   <div class="button-group">
     {% if role == "Awaiting Connection" %}
     <form method="post" action="{{ url_for('public_login') }}">
-      <button class="secondary" type="submit">Connect as Public</button>
+      <button class="secondary" type="submit">Public Login</button>
     </form>
-    <a class="button secondary" href="{{ url_for('login') }}">Sign in</a>
+    <a class="button secondary" href="{{ url_for('login') }}">Committee Login</a>
     {% else %}
     <a class="button secondary" href="/members/search/">Member Check</a>
     <a class="button secondary" href="/productions/lookup/">Productions</a>
