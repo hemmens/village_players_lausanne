@@ -46,5 +46,15 @@ update_mapping = {
         'date': {
             'sent': 'sent'
         }
+    },
+    'transactions': {
+        'value': {
+            'type': 'Type', 'amount': 'Amount', 'description': 'Description',
+            'production': 'Production', 'prod-category': 'Category', 'recipient': 'Recipient',
+            'recipient-text': 'Recipient'
+        },
+        'date': {
+            'date': 'Date'
+        }
     }
 }

@@ -220,7 +220,7 @@ def get_productions(add_empty=False):
     return shows
 
 
-def get_names_for_person_update():
+def get_names_for_person_update(add_empty=False):
     if not has_request_context():
         return []
 
@@ -231,14 +231,17 @@ def get_names_for_person_update():
         return []
 
     people.sort_values(['surname', 'first_name'], inplace=True)
+    people_list = list(
+            {
+                'label': f"{x['first_name']} {x['surname']}",
+                'value': str(x['_id']),
+            }
+            for x in people.to_dict('records')
+        )
+    if add_empty:
+        people_list = [''] + people_list
 
-    return list(
-        {
-            'label': f"{x['first_name']} {x['surname']}",
-            'value': str(x['_id']),
-        }
-        for x in people.to_dict('records')
-    )
+    return people_list
 
 
 def get_members(add_empty=False):

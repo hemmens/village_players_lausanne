@@ -1,13 +1,17 @@
 import pandas as pd
 from datetime import date, datetime, timedelta
 
-from current_role import current_role
 from dash import Input, Output, State, ctx, dcc, no_update
-from database import get_members, get_names, get_productions
-from transactions.database import (
-    get_nonperson_payees, get_recipients, get_transactions, insert_transaction, prefill_description
+
+from current_role import current_role
+from database import (
+    get_members, get_names, get_names_for_person_update, get_productions, update_form_fill_in_value
 )
-from update_mapping import grey_out
+from transactions.database import (
+    get_nonperson_payees, get_recipients, get_reference_numbers, get_transactions,
+    insert_transaction, prefill_description, update_transaction
+)
+from update_mapping import grey_out, update_mapping
 from variables import BANK_COST, MEMBER_COST, STORAGE_COST, STORAGE_OWNER
 
 
@@ -274,33 +278,34 @@ def register_transactions_insert_callbacks(app, server):
             return None
         return no_update
 
-    @app.callback(
-        Output('a-transactions-production', 'disabled'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def disable_production(loaded, t_type):
-        return not bool(t_type) or (t_type != 'Production')
+    for field in ['production', 'prod-category']:
+        @app.callback(
+            Output(f'a-transactions-{field}', 'disabled'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def disable_production(loaded, t_type):
+            return not bool(t_type) or (t_type != 'Production')
 
-    @app.callback(
-        Output('a-transactions-production', 'style'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def greyout_production(loaded, t_type):
-        return grey_out if (
-            not bool(t_type) or (t_type != 'Production')
-        ) else {}
+        @app.callback(
+            Output(f'a-transactions-{field}', 'style'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def greyout_production(loaded, t_type):
+            return grey_out if (
+                not bool(t_type) or (t_type != 'Production')
+            ) else {}
 
-    @app.callback(
-        Output('a-transactions-production', 'value'),
-        Input('a-transactions-loaded', 'data'),
-        Input('a-transactions-type', 'value'),
-    )
-    def empty_production(loaded, t_type):
-        return None if (
-            not bool(t_type) or (t_type != 'Production')
-        ) else no_update
+        @app.callback(
+            Output(f'a-transactions-{field}', 'value'),
+            Input('a-transactions-loaded', 'data'),
+            Input('a-transactions-type', 'value'),
+        )
+        def empty_production(loaded, t_type):
+            return None if (
+                not bool(t_type) or (t_type != 'Production')
+            ) else no_update
 
     for field in ['member-type', 'season', 'renew', 'new-1']:
         @app.callback(
@@ -469,65 +474,92 @@ def register_transactions_insert_callbacks(app, server):
         Input('a-transactions-new-3', 'value'),
         Input('a-transactions-existing', 'value'),
         Input('a-transactions-production', 'value'),
+        Input('a-transactions-prod-category', 'value'),
         prevent_initial_call=True
     )
     def new_transaction(n_clicks, t_type, date, amount, description, recipient, recipient_text,
-                            m_type, season, renew, new_1, new_2, new_3, existing, production_id):
+                            m_type, season, renew, new_1, new_2, new_3, existing, production_id,
+                            prod_cat):
         if ctx.triggered_id == "a-transactions-insert":
             return insert_transaction(t_type, date, amount, description, recipient, recipient_text,
-                            m_type, season, renew, new_1, new_2, new_3, existing, production_id)
+                            m_type, season, renew, new_1, new_2, new_3, existing, production_id,
+                            prod_cat)
         return None
 
 
-# def register_transactions_update_callbacks(app, server):
-#     @app.callback(
-#         Output('u-transactions-role', 'data'),
-#         Input('u-transactions-loaded', 'data'),
-#     )
-#     def update_role(loaded):
-#         return current_role(server)
+def register_transactions_update_callbacks(app, server):
+    @app.callback(
+        Output('u-transactions-role', 'data'),
+        Input('u-transactions-loaded', 'data'),
+    )
+    def update_role(loaded):
+        return current_role(server)
     
-#     @app.callback(
-#         Output('u-transactions-access', 'hidden'),
-#         Input('u-transactions-role', 'data'),
-#     )
-#     def update_access_hidden(role):
-#         return role not in {"Committee", "Treasurer"}
+    @app.callback(
+        Output('u-transactions-access', 'hidden'),
+        Input('u-transactions-role', 'data'),
+    )
+    def update_access_hidden(role):
+        return role != "Treasurer"
     
-#     @app.callback(
-#         Output('u-transactions-no-access', 'hidden'),
-#         Input('u-transactions-role', 'data'),
-#     )
-#     def update_no_access_hidden(role):
-#         return role in {"Committee", "Treasurer"}
+    @app.callback(
+        Output('u-transactions-no-access', 'hidden'),
+        Input('u-transactions-role', 'data'),
+    )
+    def update_no_access_hidden(role):
+        return role == "Treasurer"
 
-#     @app.callback(
-#         Output('u-transactions-select', 'options'),
-#         Input('u-transactions-loaded', 'data'),
-#     )
-#     def update_transactions_list(loaded):
-#         return get_transactions()
+    @app.callback(
+        Output('u-transactions-select', 'options'),
+        Input('u-transactions-loaded', 'data'),
+    )
+    def update_transactions_list(loaded):
+        return get_reference_numbers()
 
-#     for datatype in ['value', 'date']:
-#         for field in update_mapping['transactions'][datatype].keys():
-#             @app.callback(
-#                 Output(f'u-transactions-{field}', datatype),
-#                 Input('u-transactions-select', 'value'),
-#             )
-#             def update_field_value(selected_id, field=field):
-#                 return update_form_fill_in_value('transactions', field, selected_id)
+    @app.callback(
+        Output('u-transactions-production', 'options'),
+        Input('u-transactions-loaded', 'data'),
+    )
+    def update_transactions_list(loaded):
+        return get_productions()
 
-#     @app.callback(
-#         Output('u-transactions-message', 'children'),
-#         Input('u-transactions-update', 'n_clicks'),
-#         Input('u-transactions-delete', 'n_clicks'),
-#         State('u-transactions-select', 'value'),
-#         State('u-transactions-role-name', 'value'),
-#         prevent_initial_call=True
-#     )
-#     def change_transactions_details(u_clicks, d_clicks, role_id, name):
-#         if ctx.triggered_id == "u-transactions-update":
-#             return update_transactions(role_id, name)
+    @app.callback(
+        Output('u-transactions-recipient', 'options'),
+        Input('u-transactions-loaded', 'value'),
+    )
+    def update_recipient(loaded):
+        return get_names_for_person_update(add_empty=True) + get_productions()
 
-#         if ctx.triggered_id == "u-transactions-delete":
-#             return delete_transactions(role_id)
+    for datatype in ['value', 'date']:
+        for field in update_mapping['transactions'][datatype].keys():
+            @app.callback(
+                Output(f'u-transactions-{field}', datatype),
+                Input('u-transactions-select', 'value'),
+            )
+            def update_field_value(selected_id, field=field):
+                return update_form_fill_in_value('transactions', field, selected_id)
+
+    @app.callback(
+        Output('u-transactions-message', 'children'),
+        Input('u-transactions-update', 'n_clicks'),
+        Input('u-transactions-select', 'value'),
+        Input('u-transactions-type', 'value'),
+        Input('u-transactions-date', 'date'),
+        Input('u-transactions-amount', 'value'),
+        Input('u-transactions-description', 'value'),
+        Input('u-transactions-recipient', 'value'),
+        Input('u-transactions-recipient-text', 'value'),
+        Input('u-transactions-production', 'value'),
+        Input('u-transactions-prod-category', 'value'),
+        prevent_initial_call=True
+    )
+    def change_transactions_details(
+        u_clicks, trans_id, t_type, date, amount, description, recipient, recipient_text,
+        production_id, prod_category
+    ):
+        if ctx.triggered_id == "u-transactions-update":
+            return update_transaction(
+                trans_id, t_type, date, amount, description, recipient, recipient_text,
+                production_id, prod_category
+            )
+        return None
